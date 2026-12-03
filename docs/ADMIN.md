@@ -3,9 +3,13 @@
 ## Configure the operator login
 
 From the project directory, run `node scripts/create-admin-secret.mjs` using Node 22.
-Save the generated `ocsa_...` secret in a password manager. Put only its SHA-256 digest
-in the Vercel environment variable `OCS_ADMIN_SECRET_SHA256`. Never put the secret
-or digest into frontend code, URLs, GitHub or NEXT_PUBLIC variables. Redeploy.
+Save the generated `ocsa_...` secret in a password manager. For the simplified
+setup, set that exact secret as the server-only Secret `OCS_ADMIN_SECRET` in Vercel.
+Alternatively set its SHA-256 digest in `OCS_ADMIN_SECRET_SHA256` and leave
+`OCS_ADMIN_SECRET` unset. A configured direct secret takes precedence, and invalid
+values fail closed. Never put secrets into frontend code, URLs, GitHub or
+NEXT_PUBLIC variables. Redeploy. Restrict or remove accessible older deployments
+that still accept previously exposed credentials.
 Open `/admin` and enter the secret. This is a single-operator bearer credential,
 not a multi-user account system or MFA. Login is disabled by default; API admin
 requests without the valid secret cannot read or modify any admin data.
@@ -18,9 +22,9 @@ Create an Upstash Redis database and set the following **server-only** Vercel va
 - `OCS_REDIS_REST_TOKEN`: REST token with read and write permissions.
 - `OCS_REDIS_NAMESPACE`: unique namespace per environment (e.g. `ocs:production`).
 
-Redeploy. In `/admin`, refresh the snapshot. Storage should show REDIS. Without Redis,
-the dashboard can show environment key metadata but cannot create or revoke managed
-keys or show persistent analytics. Do not share production Redis credentials with
+Redeploy. In `/admin`, refresh the snapshot. Storage should show REDIS. This version requires configured Redis to load the admin dashboard; errors after
+authentication identify the failed stage and a sanitized HTTP/connection error code.
+Usage statistics use seven independent read-only HGETALL requests. Do not share production Redis credentials with
 preview deployments. Provider pricing and quotas depend on your account.
 
 Managed keys have `managed-` IDs. The panel creates random bearer secrets and stores

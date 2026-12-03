@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseKeyConfig } from "@/lib/api-keys.mjs";
-import { adminAuthorized, redisConfig, managedKeys, combineKeys, getUsage, issueManagedKey, revokeManagedKey } from "@/lib/admin-store.mjs";
+import { adminAuthorized, resolveAdminHash, redisConfig, managedKeys, combineKeys, getUsage, issueManagedKey, revokeManagedKey } from "@/lib/admin-store.mjs";
 
 import { isPlan, setAccountPlan } from "@/lib/plans.mjs";
 import { normalizeEmail } from "@/lib/account-store.mjs";
@@ -9,20 +9,35 @@ function reply(body: unknown, status=200) {
   return NextResponse.json(body, {status, headers: {"Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff"}});
 }
 function guard(req: NextRequest) {
-  if (!process.env.OCS_ADMIN_SECRET_SHA256) return reply({error:"Admin access not configured"}, 503);
-  if (!adminAuthorized(req.headers.get("authorization"), process.env.OCS_ADMIN_SECRET_SHA256)) return reply({error:"Unauthorized"},401);
+  let hash: string | null;
+  try { hash=resolveAdminHash(); } catch { return reply({error:"Admin credential configuration invalid. Check the server secret format."},503); }
+  if (!hash) return reply({error:"Admin access not configured"},503);
+  if (!adminAuthorized(req.headers.get("authorization"),hash)) return reply({error:"Unauthorized: use the complete admin login secret (ocsa_ + 64 hex characters)."},401);
   return null;
+}
+// Only a successfully authenticated operator receives storage diagnostics.
+// Never forward upstream response bodies, URLs, credentials or stack traces.
+function storageFailure(stage: string, error: unknown) {
+  const code=error instanceof Error && /^REDIS_(?:HTTP_[1-5][0-9]{2}|TIMEOUT|NETWORK|RESPONSE_FORMAT|COMMAND_FAILED)$/.test(error.message) ? error.message : "CHECK_CONFIGURATION_OR_DATA";
+  return reply({error:`${stage}: ${code}`,stage,code},503);
 }
 export async function GET(req: NextRequest) {
   const denied=guard(req); if(denied) return denied;
+  let stage="Redis settings";
   try {
     const config=redisConfig();
+    if (!config) return reply({error:"Redis not configured: set OCS_REDIS_REST_URL and OCS_REDIS_REST_TOKEN."},503);
+    stage="Environment API keys";
     const env=parseKeyConfig(process.env.OCS_API_KEYS_JSON);
+    stage="Redis key registry (HGETALL)";
     const managed=await managedKeys(config);
+    stage="API key registry validation";
     combineKeys(env,managed);
     const keys=[...env.map(k=>({id:k.id,limitPerMinute:k.limitPerMinute,source:"environment"})),...managed.map(k=>({id:k.id,limitPerMinute:k.limitPerMinute,source:"managed"}))];
-    return reply({keys, usage:config?await getUsage(config):null, storage:config?"REDIS":"NOT_CONFIGURED", quotaStorage:"PROCESS_MEMORY", counting:"API admission decisions, not execution outcomes; best effort"});
-  } catch { return reply({error:"Admin storage or configuration unavailable"},503); }
+    stage="Redis usage statistics (HGETALL)";
+    const usage=await getUsage(config);
+    return reply({keys, usage, storage:"REDIS", quotaStorage:"PROCESS_MEMORY", counting:"API admission decisions, not execution outcomes; best effort"});
+  } catch (error) { return storageFailure(stage,error); }
 }
 export async function POST(req: NextRequest) {
   const denied=guard(req); if(denied) return denied;
