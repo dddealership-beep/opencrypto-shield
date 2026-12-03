@@ -24,3 +24,7 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Keep anchored tools visible below the sticky navigation. */
+.tool-anchor { scroll-margin-top: 10rem; }
+@media (min-width: 1024px) { .tool-anchor { scroll-margin-top: 6rem; } }

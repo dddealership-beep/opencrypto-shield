@@ -1,5 +1,5 @@
 import type {RedisConfig} from './admin-store.mjs';
-export type AccountProfile={id:string;email:string;createdAt:string;emailVerified:false;plan:'FREE'};
+export type AccountProfile={id:string;email:string;createdAt:string;emailVerified:boolean;plan:'FREE'};
 export const SESSION_SECONDS:number;
 export function normalizeEmail(value:unknown):string;
 export function hashPassword(password:string):Promise<string>;

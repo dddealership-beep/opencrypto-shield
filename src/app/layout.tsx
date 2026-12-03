@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import SiteNavigation from "@/components/SiteNavigation";
 
 export const metadata: Metadata = {
   title: "OpenCrypto Shield | Web3 Security",
@@ -13,7 +14,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className="h-full antialiased"
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#070d17]">
+        <SiteNavigation />
+        {children}
+      </body>
     </html>
   );
 }

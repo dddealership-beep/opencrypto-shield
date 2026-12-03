@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "OpenCrypto Shield API",
-    "version": "1.9.0-alpha",
-    "description": "Experimental read-only blockchain security analysis. Results do not guarantee transaction safety. Account-owned API keys support Redis-backed minute and UTC day quotas. Pilot plans only; no billing."
+    "version": "2.1.0-alpha",
+    "description": "Experimental read-only blockchain security analysis. Results do not guarantee transaction safety. Account-owned API keys support Redis-backed minute and UTC day quotas. Stripe billing is sandbox-only."
   },
   "servers": [
     {
@@ -565,6 +565,75 @@
           },
           "503": {
             "description": "Server key configuration unavailable"
+          }
+        }
+      }
+    },
+    "/api/billing": {
+      "get": {
+        "summary": "Test billing configuration availability",
+        "responses": {
+          "200": {
+            "description": "Sandbox configuration status"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create test Checkout or customer portal session (account cookie and same origin required)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "checkout",
+                      "portal"
+                    ]
+                  },
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "PRO",
+                      "ENTERPRISE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hosted Stripe test URL"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "503": {
+            "description": "Billing unavailable"
+          }
+        }
+      }
+    },
+    "/api/billing/webhook": {
+      "post": {
+        "summary": "Stripe test-mode webhook (signed raw request required)",
+        "responses": {
+          "200": {
+            "description": "Event received"
+          },
+          "400": {
+            "description": "Invalid signature or event"
+          },
+          "503": {
+            "description": "Retry reconciliation"
           }
         }
       }

@@ -1,3 +1,4 @@
+import {BodyError,readJsonBody} from "@/lib/request-body.mjs";
 import { NextResponse } from "next/server";
 import { clients } from "@/lib/chains";
 import { getAddress } from "viem";
@@ -6,14 +7,14 @@ import { z } from "zod";
 const schema = z.object({
   from: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
   to: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
-  data: z.string().regex(/^0x([a-fA-F0-9]{2})*$/),
-  value: z.string().regex(/^[0-9]+$/).default("0"),
+  data: z.string().max(262146).regex(/^0x([a-fA-F0-9]{2})*$/),
+  value: z.string().max(78).regex(/^[0-9]+$/).default("0"),
   network: z.enum(["ethereum", "base", "arbitrum"])
 });
 
 export async function POST(request: Request) {
   try {
-    const input = schema.parse(await request.json());
+    const input = schema.parse(await readJsonBody(request));
     const client = clients[input.network];
 
     const transaction = {
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
     });
 
   } catch (error) {
+    if(error instanceof BodyError)return NextResponse.json({error:error.message},{status:error.status});
     if (error instanceof z.ZodError) {
       return NextResponse.json({
         error: "Invalid transaction parameters"

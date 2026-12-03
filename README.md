@@ -121,7 +121,7 @@ Chrome: open chrome://extensions, enable Developer mode, select Load unpacked an
 
 ## Release verification
 
-Use Node 22+, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. The CI workflow runs these checks. This release has not been independently audited. Rate limits are process-local and shared by default; not a persistent quota or billing system.
+Use Node 22+, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. The CI workflow runs these checks. This release has not been independently audited. Public rate limits are process-local and shared by default; account-owned API keys use Redis quotas.
 
 ## V1.7 operator console
 
@@ -132,8 +132,16 @@ The public scanner remains available by default. Persistent analytics require Re
 
 ## V1.8 accounts
 
-Optional Redis-backed alpha registration, login and private profile dashboard at `/account`. Setup and limitations: [docs/ACCOUNTS.md](docs/ACCOUNTS.md). Registration is disabled until explicitly enabled. Email ownership is not verified; no billing or recovery is implemented.
+Optional Redis-backed alpha registration, login and private profile dashboard at `/account`. Setup and limitations: [docs/ACCOUNTS.md](docs/ACCOUNTS.md). Registration is disabled until explicitly enabled. V2.1 adds optional email verification and password recovery. Billing remains test-only.
 
 ## V1.9 pilot plans
 
 Public `/pricing`, account-owned API keys, Redis-backed per-minute and daily quotas, and operator-controlled pilot plan assignment. Proposed prices are not active subscriptions. See [docs/PLANS.md](docs/PLANS.md).
+
+## V2.0 billing sandbox
+
+Optional Stripe hosted test checkout and customer portal, verified webhook reconciliation, and test entitlement expiry. No live payments. See [Billing setup](docs/BILLING.md).
+
+## V2.1 security and navigation
+
+Sticky top navigation on every page, plus direct links to all security tools on the scanner. Email verification and password recovery are optional server-side services configured via [ACCOUNTS.md](docs/ACCOUNTS.md). Single-use hashed recovery codes, session invalidation and key revocation on reset, and streamed JSON request byte limits for analysis endpoints. Stripe remains sandbox-only. Live provider integration, full production build and independent audit are still required.

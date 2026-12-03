@@ -1,3 +1,4 @@
+import {BodyError,readJsonBody} from "@/lib/request-body.mjs";
 import { NextResponse } from "next/server";
 import { simulateAssets } from "@/lib/asset-simulation";
 import { z } from "zod";
@@ -24,7 +25,7 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const input = schema.parse(await request.json());
+    const input = schema.parse(await readJsonBody(request));
 
     const result = await simulateAssets({
       ...input,
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     return NextResponse.json(result);
 
   } catch (error) {
+    if(error instanceof BodyError)return NextResponse.json({error:error.message},{status:error.status});
     return NextResponse.json({
       error: error instanceof z.ZodError
         ? "Invalid transaction parameters"

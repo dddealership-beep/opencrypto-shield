@@ -8,7 +8,7 @@ import { isAccountAuthorization, admitAccountKey } from "@/lib/plans.mjs";
 export async function proxy(request: NextRequest) {
   const path=request.nextUrl.pathname;
   // Admin routes authenticate separately and never consume public quotas.
-  if(path==="/api/admin"||path==="/api/account") return NextResponse.next();
+  if(path==="/api/admin"||path==="/api/account"||path==="/api/billing"||path==="/api/billing/webhook") return NextResponse.next();
   if(path.startsWith("/api/")) {
     let config: ReturnType<typeof redisConfig> = null;
     try { config=redisConfig(); } catch { /* malformed analytics config cannot expose protected keys */ }

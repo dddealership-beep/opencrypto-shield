@@ -1,6 +1,7 @@
 import {NextRequest, NextResponse} from 'next/server';
 import {redisConfig} from '@/lib/admin-store.mjs';
 import {normalizeEmail, allowAuthAttempt, registerAccount, loginAccount, readAccount, logoutAccount, SESSION_SECONDS} from '@/lib/account-store.mjs';
+import {mailConfig,sendCode,issueChallenge,consumeChallenge} from '@/lib/account-recovery.mjs';
 import {accountEntitlements,rotateAccountKey,revokeAccountKey} from '@/lib/plans.mjs';
 const secure=process.env.NODE_ENV==='production';
 const cookie=secure?'__Host-ocs-session':'ocs-session';
@@ -29,10 +30,30 @@ export async function POST(req:NextRequest){
   }catch{return reply({error:'Invalid request'},400);}
   try{
     const config=redisConfig();if(!config)return reply({error:'Accounts not configured'},503);
+    if(body.action==='send-verify'||body.action==='verify-email'||body.action==='send-reset'||body.action==='reset-password'){
+      const mail=mailConfig();if(!mail)return reply({error:'Email service not configured'},503);
+      const verify=body.action==='send-verify'||body.action==='verify-email';
+      const purpose=verify?'verify':'reset';
+      const profile=verify?await readAccount(config,req.cookies.get(cookie)?.value):null;
+      if(verify&&!profile)return reply({error:'Sign in required'},401);
+      let email:string;try{email=profile?.email??normalizeEmail(body.email);}catch{return reply({error:'Invalid email'},400);}
+      if(!await allowAuthAttempt(config,email,body.action))return reply({error:'Too many attempts. Try later.'},429);
+      if(body.action==='send-verify'||body.action==='send-reset'){
+        const code=await issueChallenge(config,email,purpose,profile?.id);
+        if(code){try{await sendCode(mail,email,purpose,code);}catch{/* Generic response prevents account enumeration; delivery must be monitored. */}}
+        return reply({message:'If eligible, a code will be sent. Check your inbox or try again after 15 minutes.'});
+      }
+      if(!verify&&(typeof body.password!=='string'||body.password.length<12||Buffer.byteLength(body.password,'utf8')>256))return reply({error:'Use at least 12 characters and at most 256 bytes'},400);
+      const ok=await consumeChallenge(config,email,purpose,body.code,profile?.id,typeof body.password==='string'?body.password:'');
+      if(!ok)return reply({error:'Invalid or expired code'},400);
+      if(verify&&profile)return reply({profile:{...profile,emailVerified:true,...await accountEntitlements(config,profile.id)},message:'Email verified'});
+      const response=reply({profile:null,message:'Password changed. Sign in again.'});response.cookies.set(cookie,'',{httpOnly:true,secure,sameSite:'strict',path:'/',maxAge:0});return response;
+    }
     if(body.action==='rotate-key'||body.action==='revoke-key'){
       const profile=await readAccount(config,req.cookies.get(cookie)?.value);
       if(!profile)return reply({error:'Sign in required'},401);
       if(!await allowAuthAttempt(config,profile.email,'key'))return reply({error:'Too many key changes. Try again later.'},429);
+      if(body.action==='rotate-key'&&!profile.emailVerified)return reply({error:'Verify your email first'},403);
       const key=body.action==='rotate-key'?await rotateAccountKey(config,profile.id):null;
       if(body.action==='revoke-key')await revokeAccountKey(config,profile.id);
       return reply({key,profile:{...profile,...await accountEntitlements(config,profile.id)}});
@@ -48,7 +69,7 @@ export async function POST(req:NextRequest){
     if(!await allowAuthAttempt(config,email,body.action))return reply({error:'Too many attempts. Try again later.'},429);
     if(body.action==='register'){
       await registerAccount(config,email,body.password);
-      return reply({message:'If registration succeeded, you can now sign in. Email ownership is not verified.'});
+      return reply({message:'If registration succeeded, you can now sign in. Sign in to verify your email.'});
     }
     const result=await loginAccount(config,email,body.password);if(!result)return reply({error:'Invalid credentials'},401);
     await logoutAccount(config,req.cookies.get(cookie)?.value);

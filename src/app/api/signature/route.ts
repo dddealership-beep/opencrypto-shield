@@ -1,3 +1,4 @@
+import {BodyError,readJsonBody} from "@/lib/request-body.mjs";
 import { NextResponse } from "next/server";
 import { analyzeSignature } from "@/lib/signature-engine";
 import { z } from "zod";
@@ -13,16 +14,7 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const raw = await request.text();
-
-    if (raw.length > 100000) {
-      return NextResponse.json(
-        { error: "Request too large" },
-        { status: 413 }
-      );
-    }
-
-    const input = schema.parse(JSON.parse(raw));
+    const input = schema.parse(await readJsonBody(request,100000));
 
     return NextResponse.json(
       analyzeSignature(
@@ -30,7 +22,8 @@ export async function POST(request: Request) {
         input.expectedChainId
       )
     );
-  } catch {
+  } catch (error) {
+    if(error instanceof BodyError)return NextResponse.json({error:error.message},{status:error.status});
     return NextResponse.json(
       { error: "Invalid signature data" },
       { status: 400 }

@@ -74,7 +74,7 @@ export default function Developers() {
         <div className="grid md:grid-cols-3 gap-4 mt-10">
 
           {[
-            ["API Version", "1.9 Alpha"],
+            ["API Version", "2.1 Alpha"],
             ["Supported Networks", "3"],
             ["Authentication", "Optional API key"]
           ].map(([label, value]) => (
@@ -97,7 +97,7 @@ export default function Developers() {
         <section className="mt-10 rounded-2xl border border-emerald-500/25 bg-[#101a29] p-6">
           <h2 className="text-2xl font-bold">Developer API keys</h2>
           <p className="mt-3 text-sm text-slate-400">Public requests share a basic rate limit. Provisioned developer keys receive a separate configurable per-process limit. Contact the project maintainer for a pilot key.</p>
-          <pre className="mt-4 overflow-auto rounded-xl bg-[#070d17] p-4 text-sm text-emerald-300">Authorization: Bearer YOUR_API_KEY</pre><p className="mt-3 text-sm text-slate-400">Account-owned keys and Redis-backed plan quotas are available from <a href="/account" className="text-emerald-400 underline">your account</a>. See <a href="/pricing" className="text-emerald-400 underline">pilot plans</a>. No active billing.</p>
+          <pre className="mt-4 overflow-auto rounded-xl bg-[#070d17] p-4 text-sm text-emerald-300">Authorization: Bearer YOUR_API_KEY</pre><p className="mt-3 text-sm text-slate-400">Account-owned keys and Redis-backed plan quotas are available from <a href="/account" className="text-emerald-400 underline">your account</a>. See <a href="/pricing" className="text-emerald-400 underline">pilot plans</a>. Test billing only. Verify your email before creating an account API key.</p>
           <p className="mt-3 text-xs text-slate-400">Keep keys on your server, not in browser JavaScript or public repositories. Keys are issued and revoked by the maintainer. Limits are not persistent or billing-grade.</p>
           <a href="https://t.me/gujito77" target="_blank" rel="noopener noreferrer" className="mt-5 inline-block rounded-xl border border-emerald-500/40 px-4 py-3 text-sm font-bold text-emerald-400">Request a pilot API key</a>
         </section>

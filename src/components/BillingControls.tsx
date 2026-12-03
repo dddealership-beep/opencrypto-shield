@@ -1,0 +1,10 @@
+"use client";
+import {useEffect,useState} from 'react';
+export default function BillingControls(){
+ const [enabled,setEnabled]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{let alive=true;fetch('/api/billing',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(alive)setEnabled(d.enabled===true);}).catch(()=>{});return()=>{alive=false;};},[]);
+ async function start(action:'checkout'|'portal',plan?:'PRO'|'ENTERPRISE'){
+  setBusy(true);setError('');try{const r=await fetch('/api/billing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,plan})});const d=await r.json();if(!r.ok)throw Error(d.error||'Billing unavailable');const url=new URL(d.url);if(url.protocol!=='https:'||!['checkout.stripe.com','billing.stripe.com'].includes(url.hostname))throw Error('Unexpected checkout URL');window.location.assign(url.href);}catch(e){setError(e instanceof Error?e.message:'Billing unavailable');}finally{setBusy(false);}
+ }
+ return <section className="mt-5 rounded-2xl border border-slate-800 bg-[#101a29] p-6"><h2 className="text-xl font-bold">Subscription billing sandbox</h2><p className="mt-2 text-sm text-amber-300">Test mode only. No real money is accepted. Returning from checkout does not activate a plan; the verified webhook updates it. Refresh this page after payment testing.</p>{enabled?<div className="mt-4 flex flex-wrap gap-3"><button disabled={busy} onClick={()=>void start('checkout','PRO')} className="rounded-xl bg-emerald-500 px-4 py-3 font-semibold text-black disabled:opacity-50">Test Pro · $49/mo</button><button disabled={busy} onClick={()=>void start('checkout','ENTERPRISE')} className="rounded-xl border border-emerald-700 px-4 py-3 text-emerald-300 disabled:opacity-50">Test Enterprise · $149/mo</button><button disabled={busy} onClick={()=>void start('portal')} className="rounded-xl border border-slate-700 px-4 py-3 disabled:opacity-50">Manage test billing</button></div>:<p className="mt-4 text-sm text-slate-400">Billing sandbox is not configured.</p>}{error&&<p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}</section>;
+}

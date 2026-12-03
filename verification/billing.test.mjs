@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {billingConfig,verifyEvent,resolveEntitlement,validatePrice,reconcile} from '../src/lib/billing.mjs';
+const env={OCS_BILLING_ENABLED:'true',OCS_STRIPE_SECRET_KEY:'sk_test_example',OCS_STRIPE_WEBHOOK_SECRET:'whsec_example',OCS_STRIPE_PRO_PRICE_ID:'price_pro',OCS_STRIPE_ENTERPRISE_PRICE_ID:'price_ent',OCS_ACCOUNT_ORIGIN:'https://example.test'};
+const config=billingConfig(env),now=1700000000000,customer='cus_example';
+const price={id:'price_pro',livemode:false,active:true,currency:'usd',unit_amount:4900,recurring:{interval:'month',interval_count:1}};
+const sub={id:'sub_example',customer,livemode:false,status:'active',current_period_end:now/1000+3600,items:{has_more:false,data:[{quantity:1,price}]},latest_invoice:{status:'paid',customer,subscription:'sub_example',livemode:false}};
+const event={livemode:false,type:'invoice.paid',data:{object:{customer}}};
+function signed(e=event,t=now/1000){const raw=Buffer.from(JSON.stringify(e));return {raw,header:`t=${t},v1=${createHmac('sha256',config.webhook).update(t+'.').update(raw).digest('hex')}`};}
+test('disabled by default, rejects live keys and malformed config',()=>{assert.equal(billingConfig({}),null);assert.throws(()=>billingConfig({...env,OCS_STRIPE_SECRET_KEY:'sk_live_example'}));assert.throws(()=>billingConfig({...env,OCS_STRIPE_PRO_PRICE_ID:'price_ent'}));});
+test('verifies raw webhook body',()=>{const {raw,header}=signed();assert.deepEqual(verifyEvent(raw,header,config.webhook,now),event);assert.throws(()=>verifyEvent(Buffer.concat([raw,Buffer.from(' ')]),header,config.webhook,now));});
+test('rejects stale timestamps and signed live events',()=>{const x=signed(event,now/1000-301);assert.throws(()=>verifyEvent(x.raw,x.header,config.webhook,now));const y=signed({...event,livemode:true});assert.throws(()=>verifyEvent(y.raw,y.header,config.webhook,now));});
+test('validates exact price and recurring interval',()=>{assert.equal(validatePrice(price,'price_pro','PRO'),true);assert.equal(validatePrice({...price,unit_amount:1},'price_pro','PRO'),false);assert.equal(validatePrice({...price,currency:'eur'},'price_pro','PRO'),false);});
+test('paid active known subscription grants bounded entitlement',()=>{assert.deepEqual(resolveEntitlement([sub],config,customer,now),{plan:'PRO',expires:sub.current_period_end});});
+test('canceled, expired, unpaid, wrong customer, unknown price or multiple subscriptions fail closed',()=>{for(const s of [{...sub,status:'canceled'},{...sub,current_period_end:now/1000},{...sub,latest_invoice:{...sub.latest_invoice,status:'open'}},{...sub,customer:'cus_other'},{...sub,items:{has_more:false,data:[{quantity:1,price:{...price,id:'price_unknown'}}]}}])assert.equal(resolveEntitlement([s],config,customer,now).plan,'FREE');assert.equal(resolveEntitlement([sub,sub],config,customer,now).plan,'FREE');});
+test('webhook reconciliation uses current provider state, not event contents',async()=>{const id='a'.repeat(32),r={namespace:'test'},writes=[];const command=async(_r,a)=>{if(a[0]==='HGET')return a[1].endsWith(':owners')?id:customer;if(a[0]==='SET')return 'OK';if(a[0]==='EVAL'){if(a[2]===2)writes.push(JSON.parse(a.at(-1)));return 1;}throw Error('unexpected');};const api=async()=>({data:[{...sub,status:'canceled'}],has_more:false});assert.equal(await reconcile(r,config,event,command,api),true);assert.deepEqual(writes,[{plan:'FREE',expires:0}]);});

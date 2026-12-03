@@ -54,31 +54,16 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#070d17] text-white">
-      <header className="border-b border-slate-800 px-6 py-5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="text-emerald-400" size={38}/>
-            <div>
-              <h1 className="text-xl font-bold">OpenCrypto Shield</h1>
-              <p className="text-xs text-slate-400">
-                Web3 Security Intelligence
-              </p>
-            </div>
-          </div>
-          <span className="rounded-full border border-emerald-800 bg-emerald-950 px-4 py-2 text-xs text-emerald-400">
-            V1.9 Alpha
-          </span>
-        </div>
-      </header>
+
 
       <section className="max-w-7xl mx-auto px-6 py-12">
         <div className="mb-10">
           <p className="text-emerald-400 text-sm tracking-widest">
-            OPEN SOURCE SECURITY
+            OPEN SOURCE SECURITY · V2.1 ALPHA
           </p>
-          <h2 className="text-4xl md:text-5xl font-bold mt-4">
+          <h1 className="text-4xl md:text-5xl font-bold mt-4">
             Understand before you sign.
-          </h2>
+          </h1>
           <p className="text-slate-400 mt-4 max-w-2xl">
             Inspect blockchain addresses and identify potentially
             dangerous transaction permissions before signing.
@@ -100,7 +85,24 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <nav aria-label="Security tools" className="mb-8 rounded-2xl border border-slate-800 bg-[#101a29] p-4 sm:p-5">
+          <p className="mb-3 text-xs font-semibold tracking-widest text-emerald-400">QUICK ACCESS · SECURITY TOOLS</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              ["contract-scanner", "Contract & Approval Scanner"],
+              ["live-approvals", "Live Approvals & Execution"],
+              ["risk-intelligence", "Drainer Risk"],
+              ["wallet-discovery", "Wallet Discovery"],
+              ["signature-security", "Signature Security"],
+              ["historical-analysis", "Historical Analysis"],
+              ["asset-preview", "Asset Preview"]
+            ].map(([id,label]) => (
+              <a key={id} href={`#${id}`} className="rounded-lg border border-slate-700 bg-[#070d17] px-3 py-2 text-sm text-slate-300 hover:border-emerald-500 hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-emerald-400">{label}</a>
+            ))}
+          </div>
+        </nav>
+
+        <div id="contract-scanner" className="tool-anchor grid md:grid-cols-2 gap-6">
           <div className="bg-[#101a29] border border-slate-800 rounded-2xl p-6">
             <div className="flex gap-2 mb-6">
               <button onClick={() => {setMode("scan");setResult(null);setError("");}}
@@ -209,15 +211,12 @@ export default function Home() {
           </div>
         </div>
 
-        <AdvancedTools />
-        <RiskIntelligence />
-        <WalletDiscovery />
-        <SignatureSecurity />
-        <HistoricalIntelligence />
-        <AssetSimulation />
-        <a href="/developers" className="block mt-10 p-6 border border-emerald-700 rounded-2xl text-emerald-400 font-bold text-center">Developer API Documentation →</a>
-        <a href="/pricing" className="block mt-4 p-5 border border-slate-700 rounded-2xl text-emerald-400 font-bold text-center">Developer Plans →</a>
-        <a href="/account" className="block mt-4 p-5 border border-slate-700 rounded-2xl text-emerald-400 font-bold text-center">Developer Account →</a>
+        <div id="live-approvals" className="tool-anchor"><AdvancedTools /></div>
+        <div id="risk-intelligence" className="tool-anchor"><RiskIntelligence /></div>
+        <div id="wallet-discovery" className="tool-anchor"><WalletDiscovery /></div>
+        <div id="signature-security" className="tool-anchor"><SignatureSecurity /></div>
+        <div id="historical-analysis" className="tool-anchor"><HistoricalIntelligence /></div>
+        <div id="asset-preview" className="tool-anchor"><AssetSimulation /></div>
         <footer className="mt-10 border-t border-slate-800 pt-6 text-sm text-slate-500">
           OpenCrypto Shield — Experimental security tool.
           Analysis does not guarantee transaction safety.
