@@ -1,0 +1,11 @@
+import type {RedisConfig} from './admin-store.mjs';
+export type AccountProfile={id:string;email:string;createdAt:string;emailVerified:false;plan:'FREE'};
+export const SESSION_SECONDS:number;
+export function normalizeEmail(value:unknown):string;
+export function hashPassword(password:string):Promise<string>;
+export function verifyPassword(password:string,encoded:string):Promise<boolean>;
+export function allowAuthAttempt(config:RedisConfig,email:string,action:string):Promise<boolean>;
+export function registerAccount(config:RedisConfig,email:string,password:string):Promise<boolean>;
+export function loginAccount(config:RedisConfig,email:string,password:string):Promise<{token:string;profile:AccountProfile}|null>;
+export function readAccount(config:RedisConfig,token:string|undefined):Promise<AccountProfile|null>;
+export function logoutAccount(config:RedisConfig,token:string|undefined):Promise<void>;

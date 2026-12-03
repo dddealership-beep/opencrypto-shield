@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 export async function GET() {
   return NextResponse.json({
     product: "OpenCrypto Shield",
-    version: "1.7.0-alpha",
+    version: "1.8.0-alpha",
     status: "ONLINE",
     timestamp: new Date().toISOString(),
     supportedNetworks: [

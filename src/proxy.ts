@@ -6,7 +6,7 @@ import { redisConfig, managedKeys, combineKeys, recordAdmission } from "@/lib/ad
 export async function proxy(request: NextRequest) {
   const path=request.nextUrl.pathname;
   // Admin routes authenticate separately and never consume public quotas.
-  if(path==="/api/admin") return NextResponse.next();
+  if(path==="/api/admin"||path==="/api/account") return NextResponse.next();
   if(path.startsWith("/api/")) {
     let config: ReturnType<typeof redisConfig> = null;
     try { config=redisConfig(); } catch { /* malformed analytics config cannot expose protected keys */ }
@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
   response.headers.set("X-Content-Type-Options","nosniff");
   response.headers.set("Referrer-Policy","no-referrer");
   response.headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
-  if(path==="/admin") response.headers.set("Cache-Control","private, no-store");
+  if(path==="/admin"||path==="/account") response.headers.set("Cache-Control","private, no-store");
   return response;
 }
 export const config={matcher:["/((?!_next/static|_next/image|favicon.ico).*)"]};

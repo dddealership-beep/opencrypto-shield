@@ -216,6 +216,7 @@ export default function Home() {
         <HistoricalIntelligence />
         <AssetSimulation />
         <a href="/developers" className="block mt-10 p-6 border border-emerald-700 rounded-2xl text-emerald-400 font-bold text-center">Developer API Documentation →</a>
+        <a href="/account" className="block mt-4 p-5 border border-slate-700 rounded-2xl text-emerald-400 font-bold text-center">Developer Account →</a>
         <footer className="mt-10 border-t border-slate-800 pt-6 text-sm text-slate-500">
           OpenCrypto Shield — Experimental security tool.
           Analysis does not guarantee transaction safety.

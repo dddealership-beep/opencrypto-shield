@@ -129,3 +129,7 @@ Use Node 22+, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. Th
 and revocation, and seven-day admission analytics. See [setup](docs/ADMIN.md).
 The console is disabled until a server-only admin secret hash is configured.
 The public scanner remains available by default. Persistent analytics require Redis.
+
+## V1.8 accounts
+
+Optional Redis-backed alpha registration, login and private profile dashboard at `/account`. Setup and limitations: [docs/ACCOUNTS.md](docs/ACCOUNTS.md). Registration is disabled until explicitly enabled. Email ownership is not verified; no billing or recovery is implemented.
