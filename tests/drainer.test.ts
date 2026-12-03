@@ -53,7 +53,7 @@ describe("OpenCrypto Shield risk engine", () => {
 
   });
 
-  it("recognizes approval revocation", () => {
+  it("flags ambiguous zero approval", () => {
 
     const data = encodeFunctionData({
       abi,
@@ -63,7 +63,7 @@ describe("OpenCrypto Shield risk engine", () => {
 
     expect(
       detectDrainerRisk(destination, data, "0").risk
-    ).toBe("LOW");
+    ).toBe("UNKNOWN");
 
   });
 

@@ -76,7 +76,7 @@ export default function Developers() {
           {[
             ["API Version", "0.9 Alpha"],
             ["Supported Networks", "3"],
-            ["Authentication", "Not required"]
+            ["Authentication", "Optional API key"]
           ].map(([label, value]) => (
             <div key={label}
               className="bg-[#101a29] border border-slate-800 rounded-2xl p-6">
@@ -93,6 +93,14 @@ export default function Developers() {
           ))}
 
         </div>
+
+        <section className="mt-10 rounded-2xl border border-emerald-500/25 bg-[#101a29] p-6">
+          <h2 className="text-2xl font-bold">Developer API keys</h2>
+          <p className="mt-3 text-sm text-slate-400">Public requests share a basic rate limit. Provisioned developer keys receive a separate configurable per-process limit. Contact the project maintainer for a pilot key.</p>
+          <pre className="mt-4 overflow-auto rounded-xl bg-[#070d17] p-4 text-sm text-emerald-300">Authorization: Bearer YOUR_API_KEY</pre>
+          <p className="mt-3 text-xs text-slate-400">Keep keys on your server, not in browser JavaScript or public repositories. Keys are issued and revoked by the maintainer. Limits are not persistent or billing-grade.</p>
+          <a href="https://t.me/gujito77" target="_blank" rel="noopener noreferrer" className="mt-5 inline-block rounded-xl border border-emerald-500/40 px-4 py-3 text-sm font-bold text-emerald-400">Request a pilot API key</a>
+        </section>
 
         <section className="mt-12">
 
@@ -180,6 +188,7 @@ export default function Developers() {
 
       </div>
 
-    </main>
+    <div className="mx-auto max-w-6xl px-6 pb-8"><a href="/admin" className="text-sm text-slate-400 hover:text-white">Administrator console →</a></div>
+</main>
   );
 }

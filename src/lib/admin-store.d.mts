@@ -1,0 +1,15 @@
+import type { KeyRecord } from './api-keys.mjs';
+export type RedisConfig = {url:string; token:string; namespace:string};
+export type UsageDay = {date:string; counters:Record<string,number>};
+export function makeAdminSecret(): string;
+export function digest(value:string): string;
+export function adminAuthorized(header:string|null, hash:string|undefined):boolean;
+export function redisConfig(env?:Record<string,string|undefined>):RedisConfig|null;
+export function redisCommand(config:RedisConfig,args:(string|number)[]):Promise<unknown>;
+export function managedKeys(config:RedisConfig|null):Promise<KeyRecord[]>;
+export function combineKeys(environmentKeys:KeyRecord[],storedKeys:KeyRecord[]):KeyRecord[];
+export function issueManagedKey(config:RedisConfig,id:string,limit:number,environmentKeys:KeyRecord[]):Promise<{key:string;id:string;limitPerMinute:number}>;
+export function revokeManagedKey(config:RedisConfig,id:string):Promise<boolean>;
+export const ENDPOINTS:string[];
+export function recordAdmission(config:RedisConfig|null,path:string,decision:string,identity?:string):Promise<void>;
+export function getUsage(config:RedisConfig):Promise<UsageDay[]>;

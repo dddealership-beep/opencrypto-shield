@@ -26,3 +26,12 @@ describe("API protection", () => {
   });
 
 });
+
+describe("Developer quotas", () => {
+  it("enforces an independent configured limit", () => {
+    expect(protectRequest("developer:quota-test", 2).remaining).toBe(1);
+    expect(protectRequest("developer:quota-test", 2).remaining).toBe(0);
+    expect(protectRequest("developer:quota-test", 2).allowed).toBe(false);
+    expect(protectRequest("developer:another-test", 2).allowed).toBe(true);
+  });
+});

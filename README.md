@@ -122,3 +122,10 @@ Chrome: open chrome://extensions, enable Developer mode, select Load unpacked an
 ## Release verification
 
 Use Node 22+, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. The CI workflow runs these checks. This release has not been independently audited. Rate limits are process-local and shared by default; not a persistent quota or billing system.
+
+## V1.7 operator console
+
+`/admin` supports protected key inventory, optional Redis-backed managed key issuance
+and revocation, and seven-day admission analytics. See [setup](docs/ADMIN.md).
+The console is disabled until a server-only admin secret hash is configured.
+The public scanner remains available by default. Persistent analytics require Redis.

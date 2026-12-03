@@ -12,7 +12,7 @@ const MAX_ENTRIES = 10000;
 let totalRequests = 0;
 let blockedRequests = 0;
 
-export function protectRequest(key: string) {
+export function protectRequest(key: string, limit = LIMIT) {
   const now = Date.now();
 
   totalRequests++;
@@ -46,7 +46,7 @@ export function protectRequest(key: string) {
 
   entry.count++;
 
-  const allowed = entry.count <= LIMIT;
+  const allowed = entry.count <= limit;
 
   if (!allowed) {
     blockedRequests++;
@@ -54,7 +54,7 @@ export function protectRequest(key: string) {
 
   return {
     allowed,
-    remaining: Math.max(0, LIMIT - entry.count),
+    remaining: Math.max(0, limit - entry.count),
     retryAfter: Math.max(
       1,
       Math.ceil((entry.expires - now) / 1000)

@@ -87,14 +87,15 @@ export function detectDrainerRisk(
             add(
               "Token spending permission",
               "MEDIUM",
-              `Spender ${spender} receives a finite allowance.`,
+              `Spender ${spender} may receive a finite ERC-20 allowance or permission over an NFT token ID.`,
               40
             );
           } else {
+            recognized = false;
             add(
-              "Approval revocation",
-              "LOW",
-              "Existing token allowance is being removed.",
+              "Ambiguous zero approval",
+              "UNKNOWN",
+              "May revoke an ERC-20 allowance, or approve NFT token ID zero. Contract type is not verified.",
               0
             );
           }

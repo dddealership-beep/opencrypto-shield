@@ -1,0 +1,12 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApiKey, parseKeyConfig, authenticateApi } from '../src/lib/api-keys.mjs';
+const {key, record} = createApiKey('pilot', 120);
+const entries = parseKeyConfig(JSON.stringify([record]));
+test('random 256-bit keys and no plaintext in record', () => {assert.match(key, /^ocs_[a-f0-9]{64}$/); assert.notEqual(createApiKey('other').key, key); assert.ok(!JSON.stringify(record).includes(key));});
+test('valid key resolves ID and quota', () => assert.deepEqual(authenticateApi('Bearer '+key, entries), {kind:'key',id:'pilot',limitPerMinute:120}));
+test('missing authorization is public', () => assert.deepEqual(authenticateApi(null, entries), {kind:'public'}));
+test('invalid, malformed and empty credentials fail', () => { for(const h of ['Bearer '+createApiKey('other').key, 'Basic '+key, 'Bearer ', '', key]) assert.equal(authenticateApi(h, entries).kind,'invalid'); });
+test('revoked key rejected', () => assert.equal(authenticateApi('Bearer '+key, [] ).kind,'invalid'));
+test('invalid and duplicate config rejected', () => {for(const raw of ['bad','{}',JSON.stringify([record,record]), JSON.stringify([{...record,limitPerMinute:0}]), JSON.stringify([{...record,sha256:key}])]) assert.throws(()=>parseKeyConfig(raw));});
+test('invalid issuance parameters rejected',()=>{for(const args of [['bad id',120],['ok',0],['ok',601],['ok',1.5]]) assert.throws(()=>createApiKey(...args));});

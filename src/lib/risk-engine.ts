@@ -17,13 +17,13 @@ export function analyzeTransaction(data: `0x${string}`) {
       return {
         function: "approve",
         risk: amount === maxUint256 ? "HIGH" :
-              amount === BigInt(0) ? "LOW" : "MEDIUM",
+              amount === BigInt(0) ? "UNKNOWN" : "MEDIUM",
         spender,
         amount: amount.toString(),
         warning: amount === maxUint256
           ? "Unlimited token approval detected"
           : amount === BigInt(0)
-          ? "Approval revocation"
+          ? "Zero approval: possible ERC-20 revocation or NFT token ID zero"
           : "Token spending permission requested"
       };
     }

@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"OpenCrypto Shield","version":"0.1.0","description":"Read-only Ethereum security analysis","action":{"default_popup":"popup.html"},"host_permissions":["https://opencrypto-shield-v1.vercel.app/*"]}
