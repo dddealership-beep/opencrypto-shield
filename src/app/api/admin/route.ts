@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { parseKeyConfig } from "@/lib/api-keys.mjs";
 import { adminAuthorized, redisConfig, managedKeys, combineKeys, getUsage, issueManagedKey, revokeManagedKey } from "@/lib/admin-store.mjs";
 
+import { isPlan, setAccountPlan } from "@/lib/plans.mjs";
+import { normalizeEmail } from "@/lib/account-store.mjs";
+
 function reply(body: unknown, status=200) {
   return NextResponse.json(body, {status, headers: {"Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff"}});
 }
@@ -23,13 +26,20 @@ export async function GET(req: NextRequest) {
 }
 export async function POST(req: NextRequest) {
   const denied=guard(req); if(denied) return denied;
-  let body: {action?:unknown;id?:unknown;limit?:unknown};
+  let body: {action?:unknown;id?:unknown;limit?:unknown;email?:unknown;plan?:unknown};
   try {
     // Limit actual streamed bytes, not just Content-Length.
     const reader=req.body?.getReader(); if(!reader) return reply({error:"Missing body"},400);
     const decoder=new TextDecoder(); let text="", bytes=0;
     for(;;){const {done,value}=await reader.read(); if(done)break; bytes+=value.byteLength; if(bytes>4096){await reader.cancel();return reply({error:"Request too large"},413);} text+=decoder.decode(value,{stream:true});}
     body=JSON.parse(text+decoder.decode());
+    if(body?.action==="set-plan") {
+      if(typeof body.id!=="string"||!/^[a-f0-9]{32}$/.test(body.id)||!isPlan(body.plan))return reply({error:"Invalid account ID or plan"},400);
+      let email:string;try{email=normalizeEmail(body.email);}catch{return reply({error:"Invalid email"},400);}
+      try{const config=redisConfig();if(!config)return reply({error:"Configure Redis"},503);
+        return await setAccountPlan(config,body.id,email,body.plan)?reply({updated:true}):reply({error:"Account not found or ID does not match"},404);
+      }catch{return reply({error:"Plan assignment unavailable"},503);}
+    }
     if(!body || typeof body!=="object" || !["create","revoke"].includes(String(body.action)) || typeof body.id!=="string" || !/^managed-[a-zA-Z0-9_-]{1,40}$/.test(body.id)) return reply({error:"Invalid action or managed key ID"},400);
     if(body.action==="create" && (typeof body.limit!=="number" || !Number.isInteger(body.limit) || body.limit<1 || body.limit>600)) return reply({error:"Limit must be an integer from 1 to 600"},400);
   } catch {return reply({error:"Invalid request"},400);}

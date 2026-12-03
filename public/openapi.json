@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "OpenCrypto Shield API",
-    "version": "1.6.0-alpha",
-    "description": "Experimental read-only blockchain security analysis. Results do not guarantee transaction safety."
+    "version": "1.9.0-alpha",
+    "description": "Experimental read-only blockchain security analysis. Results do not guarantee transaction safety. Account-owned API keys support Redis-backed minute and UTC day quotas. Pilot plans only; no billing."
   },
   "servers": [
     {

@@ -1,0 +1,12 @@
+import type {RedisConfig} from './admin-store.mjs';
+export type Plan='FREE'|'PRO'|'ENTERPRISE';
+export type PlanLimits={name:string;priceUsd:number;perMinute:number;perDay:number};
+export const PLANS:Readonly<Record<Plan,Readonly<PlanLimits>>>;
+export function isPlan(p:unknown):p is Plan;
+export function isAccountAuthorization(header:string|null):boolean;
+export function accountPlan(config:RedisConfig,id:string):Promise<Plan>;
+export function setAccountPlan(config:RedisConfig,id:string,email:string,plan:Plan):Promise<boolean>;
+export function accountEntitlements(config:RedisConfig,id:string):Promise<{plan:Plan;limits:PlanLimits;hasKey:boolean;billingActive:false}>;
+export function rotateAccountKey(config:RedisConfig,id:string):Promise<string>;
+export function revokeAccountKey(config:RedisConfig,id:string):Promise<boolean>;
+export function admitAccountKey(config:RedisConfig,header:string|null):Promise<{kind:'invalid'}|{kind:'admitted'|'limited';id:string;plan:Plan;limit:number;remaining:number;dayRemaining:number;retryAfter:number}>;

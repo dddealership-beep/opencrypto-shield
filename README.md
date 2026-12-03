@@ -133,3 +133,7 @@ The public scanner remains available by default. Persistent analytics require Re
 ## V1.8 accounts
 
 Optional Redis-backed alpha registration, login and private profile dashboard at `/account`. Setup and limitations: [docs/ACCOUNTS.md](docs/ACCOUNTS.md). Registration is disabled until explicitly enabled. Email ownership is not verified; no billing or recovery is implemented.
+
+## V1.9 pilot plans
+
+Public `/pricing`, account-owned API keys, Redis-backed per-minute and daily quotas, and operator-controlled pilot plan assignment. Proposed prices are not active subscriptions. See [docs/PLANS.md](docs/PLANS.md).

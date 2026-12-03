@@ -66,7 +66,7 @@ export default function Home() {
             </div>
           </div>
           <span className="rounded-full border border-emerald-800 bg-emerald-950 px-4 py-2 text-xs text-emerald-400">
-            V0.9 Alpha
+            V1.9 Alpha
           </span>
         </div>
       </header>
@@ -216,6 +216,7 @@ export default function Home() {
         <HistoricalIntelligence />
         <AssetSimulation />
         <a href="/developers" className="block mt-10 p-6 border border-emerald-700 rounded-2xl text-emerald-400 font-bold text-center">Developer API Documentation →</a>
+        <a href="/pricing" className="block mt-4 p-5 border border-slate-700 rounded-2xl text-emerald-400 font-bold text-center">Developer Plans →</a>
         <a href="/account" className="block mt-4 p-5 border border-slate-700 rounded-2xl text-emerald-400 font-bold text-center">Developer Account →</a>
         <footer className="mt-10 border-t border-slate-800 pt-6 text-sm text-slate-500">
           OpenCrypto Shield — Experimental security tool.
