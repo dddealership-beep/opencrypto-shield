@@ -41,8 +41,7 @@ permissions before signing.
 
 ## Local Installation
 
-Requires Node.js 20.9 or newer, subject to
-the installed Next.js version.
+Use Node.js 22 (22.12 or newer within the 22.x series), consistent with the CI configuration.
 
 npm install
 npm run dev
@@ -113,3 +112,13 @@ Telegram: https://t.me/gujito77
 
 MIT
 # opencrypto-shield
+
+## SDK and browser extension
+
+Run `node --test sdk/test.mjs` for SDK mock tests. Import `ShieldClient` from `./sdk/index.mjs` in Node 22+. API keys are provisioned by the maintainer; the optional SDK bearer header is supported. See [API key setup](docs/API-KEYS.md). Do not embed private keys in browser code.
+
+Chrome: open chrome://extensions, enable Developer mode, select Load unpacked and choose `extension/`. The extension sends manually entered public transaction data to the hosted API; it does not intercept wallet requests.
+
+## Release verification
+
+Use Node 22+, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. The CI workflow runs these checks. This release has not been independently audited. Rate limits are process-local and shared by default; not a persistent quota or billing system.
