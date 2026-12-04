@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "vitest run tests && node --test verification/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
