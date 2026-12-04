@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Code2, ShieldCheck, Copy,
   Check, ArrowLeft, Download
@@ -51,11 +52,11 @@ export default function Developers() {
 
       <div className="max-w-6xl mx-auto px-6 py-12">
 
-        <a href="/"
+        <Link href="/"
           className="flex items-center gap-2 text-slate-400 mb-10">
           <ArrowLeft size={18}/>
           Back to OpenCrypto Shield
-        </a>
+        </Link>
 
         <div className="flex items-center gap-3 text-emerald-400">
           <Code2 size={26}/>
