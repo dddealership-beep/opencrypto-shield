@@ -10,9 +10,9 @@ export function normalizeEmail(value){
   if(email.length>254||!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/.test(email)||email.includes('..')) throw new Error('Invalid email');
   return email;
 }
-function validPassword(password){return typeof password==='string' && password.length>=12 && Buffer.byteLength(password,'utf8')<=256;}
+function validPassword(password){return typeof password==='string' && password.length>=10 && Buffer.byteLength(password,'utf8')<=256;}
 export async function hashPassword(password){
-  if(!validPassword(password)) throw new Error('Password must be at least 12 characters and at most 256 bytes');
+  if(!validPassword(password)) throw new Error('Password must be at least 10 characters and at most 256 bytes');
   const salt=randomBytes(16).toString('hex');
   const result=await scrypt(password,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});
   return `${salt}:${result.toString('hex')}`;
