@@ -17,12 +17,17 @@ export async function sendCode(mail,email,purpose,code,fetcher=fetch){
  if(!r.ok)throw Error('Mail service unavailable');
 }
 function validPurpose(p){if(!['verify','reset'].includes(p))throw Error('Invalid purpose');}
+// Operators can approve recovery for one legacy account. A completed reset
+// verifies the address, so this exception can only be used while unverified.
+function canReset(user,email){
+ return user.emailVerified===true||process.env.OCS_UNVERIFIED_RECOVERY_EMAIL?.trim().toLowerCase()===email;
+}
 export async function issueChallenge(config,email,purpose,profileId,command=redisCommand){
  validPurpose(purpose);email=normalizeEmail(email);const field=hash(email);
  const raw=await command(config,['HGET',users(config),field]);if(typeof raw!=='string')return null;
  const user=JSON.parse(raw);
  if(purpose==='verify'&&(user.id!==profileId||user.emailVerified===true))return null;
- if(purpose==='reset'&&user.emailVerified!==true)return null;
+ if(purpose==='reset'&&!canReset(user,email))return null;
  const code=randomBytes(16).toString('hex');
  const record=JSON.stringify({digest:hash(code),id:user.id,version:user.sessionVersion??0});
  const result=await command(config,['SET',challenge(config,field,purpose),record,'EX',CODE_SECONDS,'NX']);
@@ -39,6 +44,11 @@ export async function consumeChallenge(config,email,purpose,code,profileId,newPa
  const token=JSON.parse(record),user=JSON.parse(raw);
  if(!/^[a-f0-9]{64}$/.test(token.digest)||!timingSafeEqual(Buffer.from(token.digest,'hex'),Buffer.from(hash(code),'hex'))||token.id!==user.id||token.version!==(user.sessionVersion??0))return false;
  if(purpose==='verify'){if(user.id!==profileId||user.emailVerified===true)return false;user.emailVerified=true;}
- else {if(user.emailVerified!==true)return false;user.passwordHash=await hashPassword(newPassword);user.sessionVersion=(user.sessionVersion??0)+1;}
+ else {
+  if(!canReset(user,email))return false;
+  user.passwordHash=await hashPassword(newPassword);
+  user.emailVerified=true;
+  user.sessionVersion=(user.sessionVersion??0)+1;
+ }
  return await command(config,['EVAL',CONSUME,3,key,users(config),config.namespace+':plans:keys',record,field,raw,JSON.stringify(user),purpose,user.id])===1;
 }
