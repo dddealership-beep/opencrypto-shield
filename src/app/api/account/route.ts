@@ -40,7 +40,10 @@ export async function POST(req:NextRequest){
       if(!await allowAuthAttempt(config,email,body.action))return reply({error:'Too many attempts. Try later.'},429);
       if(body.action==='send-verify'||body.action==='send-reset'){
         const code=await issueChallenge(config,email,purpose,profile?.id);
-        if(code){try{await sendCode(mail,email,purpose,code);}catch{/* Generic response prevents account enumeration; delivery must be monitored. */}}
+        if(code){
+          try{await sendCode(mail,email,purpose,code);}
+          catch{console.error('Account email delivery failed', {purpose});}
+        }
         return reply({message:'If eligible, a code will be sent. Check your inbox or try again after 15 minutes.'});
       }
       if(!verify&&(typeof body.password!=='string'||body.password.length<12||Buffer.byteLength(body.password,'utf8')>256))return reply({error:'Use at least 12 characters and at most 256 bytes'},400);
@@ -68,8 +71,9 @@ export async function POST(req:NextRequest){
     if(typeof body.password!=='string'||body.password.length<12||Buffer.byteLength(body.password,'utf8')>256)return reply({error:'Password must be at least 12 characters and at most 256 bytes'},400);
     if(!await allowAuthAttempt(config,email,body.action))return reply({error:'Too many attempts. Try again later.'},429);
     if(body.action==='register'){
-      await registerAccount(config,email,body.password);
-      return reply({message:'If registration succeeded, you can now sign in. Sign in to verify your email.'});
+      const created=await registerAccount(config,email,body.password);
+      if(!created)return reply({error:'Account could not be created. If you already have an account, sign in or use Forgot password.'},409);
+      return reply({message:'Account created. Sign in to verify your email.'},201);
     }
     const result=await loginAccount(config,email,body.password);if(!result)return reply({error:'Invalid credentials'},401);
     await logoutAccount(config,req.cookies.get(cookie)?.value);
