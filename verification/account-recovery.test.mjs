@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {registerAccount,loginAccount,readAccount} from '../src/lib/account-store.mjs';
 import {mailConfig,sendCode,issueChallenge,consumeChallenge,CODE_SECONDS} from '../src/lib/account-recovery.mjs';
 const config={namespace:'test',url:'https://example.test',token:'fake'};
-const email='hello@example.com',password='Old-unique-password-123',next='New-unique-password-456';
+const email='hello@example.com',password='Old-unique-password-123',next='New-123456';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 function fake(){const hashes=new Map(),values=new Map();const h=k=>{if(!hashes.has(k))hashes.set(k,new Map());return hashes.get(k);};const command=async(c,a)=>{const [op,k,f,v,ttl,nx]=a;
  if(op==='HGET')return h(k).get(f)??null;

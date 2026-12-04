@@ -46,7 +46,7 @@ export async function POST(req:NextRequest){
         }
         return reply({message:'If eligible, a code will be sent. Check your inbox or try again after 15 minutes.'});
       }
-      if(!verify&&(typeof body.password!=='string'||body.password.length<12||Buffer.byteLength(body.password,'utf8')>256))return reply({error:'Use at least 12 characters and at most 256 bytes'},400);
+      if(!verify&&(typeof body.password!=='string'||body.password.length<10||Buffer.byteLength(body.password,'utf8')>256))return reply({error:'Use at least 10 characters and at most 256 bytes'},400);
       const ok=await consumeChallenge(config,email,purpose,body.code,profile?.id,typeof body.password==='string'?body.password:'');
       if(!ok)return reply({error:'Invalid or expired code'},400);
       if(verify&&profile)return reply({profile:{...profile,emailVerified:true,...await accountEntitlements(config,profile.id)},message:'Email verified'});
@@ -68,7 +68,8 @@ export async function POST(req:NextRequest){
     if(body.action!=='register'&&body.action!=='login')return reply({error:'Invalid action'},400);
     if(body.action==='register'&&process.env.OCS_REGISTRATION_ENABLED!=='true')return reply({error:'Registration is disabled'},403);
     let email:string;try{email=normalizeEmail(body.email);}catch{return reply({error:'Invalid email'},400);}
-    if(typeof body.password!=='string'||body.password.length<12||Buffer.byteLength(body.password,'utf8')>256)return reply({error:'Password must be at least 12 characters and at most 256 bytes'},400);
+    if(typeof body.password!=='string'||!body.password.length||Buffer.byteLength(body.password,'utf8')>256)return reply({error:'Enter a valid password'},400);
+    if(body.action==='register'&&body.password.length<10)return reply({error:'Password must be at least 10 characters'},400);
     if(!await allowAuthAttempt(config,email,body.action))return reply({error:'Too many attempts. Try again later.'},429);
     if(body.action==='register'){
       const created=await registerAccount(config,email,body.password);
