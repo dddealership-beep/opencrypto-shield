@@ -121,7 +121,7 @@ Chrome: open chrome://extensions, enable Developer mode, select Load unpacked an
 
 ## Release verification
 
-Use Node 22+, run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. The CI workflow runs these checks. This release has not been independently audited. Public rate limits are process-local and shared by default; account-owned API keys use Redis quotas.
+Use Node 22+, then run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. The test command runs the application and verification suites. Run `node --test sdk/test.mjs` for the SDK checks. This release has not been independently audited. Public rate limits are process-local and shared by default; account-owned API keys use Redis quotas.
 
 ## V1.7 operator console
 
@@ -144,4 +144,4 @@ Optional Stripe hosted test checkout and customer portal, verified webhook recon
 
 ## V2.1 security and navigation
 
-Sticky top navigation on every page, plus direct links to all security tools on the scanner. Email verification and password recovery are optional server-side services configured via [ACCOUNTS.md](docs/ACCOUNTS.md). Single-use hashed recovery codes, session invalidation and key revocation on reset, and streamed JSON request byte limits for analysis endpoints. Stripe remains sandbox-only. Live provider integration, full production build and independent audit are still required.
+Sticky top navigation on every page, plus direct links to all security tools on the scanner. Email verification and password recovery are optional server-side services configured via [ACCOUNTS.md](docs/ACCOUNTS.md). Single-use hashed recovery codes, session invalidation and key revocation on reset, and streamed JSON request byte limits for analysis endpoints. Stripe remains sandbox-only. Registration, sign-in, email verification, and password recovery have been exercised on the production deployment. An independent security audit and detection benchmarking are pending.
