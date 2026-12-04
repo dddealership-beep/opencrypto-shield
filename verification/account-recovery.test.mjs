@@ -9,7 +9,7 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 function fake(){const hashes=new Map(),values=new Map();const h=k=>{if(!hashes.has(k))hashes.set(k,new Map());return hashes.get(k);};const command=async(c,a)=>{const [op,k,f,v,ttl,nx]=a;
  if(op==='HGET')return h(k).get(f)??null;
  if(op==='HSET'){h(k).set(f,v);return 1;}
- if(op==='SET'){assert.equal(v,'EX');if(nx==='NX'&&values.has(k))return null;values.set(k,f);return 'OK';}
+ if(op==='SET'){assert.equal(v,'EX');assert.ok(Number.isInteger(ttl)&&ttl>0);if(nx==='NX'&&values.has(k))return null;values.set(k,f);return 'OK';}
  if(op==='GET')return values.get(k)??null;
  if(op==='DEL')return values.delete(k)?1:0;
  if(op==='EVAL'&&k.includes('HEXISTS')){const [,,,key,field,raw]=a;if(h(key).has(field))return 0;h(key).set(field,raw);return 1;}
