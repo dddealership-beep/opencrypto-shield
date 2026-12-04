@@ -19,6 +19,28 @@ async function fixture(){const f=fake();await registerAccount(config,email,passw
 async function verify(f){const code=await issueChallenge(config,email,'verify',f.session.profile.id,f.command);assert.equal(await consumeChallenge(config,email,'verify',code,f.session.profile.id,'',f.command),true);}
 test('email verification is session-bound, hashed, single-use',async()=>{const f=await fixture();const id=f.session.profile.id;assert.equal(await issueChallenge(config,email,'verify','other',f.command),null);const code=await issueChallenge(config,email,'verify',id,f.command);assert.match(code,/^[a-f0-9]{32}$/);assert.ok(![...f.values.values()].some(v=>v.includes(code)));assert.equal(await issueChallenge(config,email,'verify',id,f.command),null);assert.equal(await consumeChallenge(config,email,'verify',code,'other','',f.command),false);assert.equal(await consumeChallenge(config,email,'verify','0'.repeat(32),id,'',f.command),false);assert.equal(await consumeChallenge(config,email,'verify',code,id,'',f.command),true);assert.equal(await consumeChallenge(config,email,'verify',code,id,'',f.command),false);assert.equal((await readAccount(config,f.session.token,f.command)).emailVerified,true);});
 test('unverified and nonexistent accounts cannot request reset',async()=>{const f=await fixture();assert.equal(await issueChallenge(config,email,'reset',undefined,f.command),null);assert.equal(await issueChallenge(config,'nobody@example.com','reset',undefined,f.command),null);});
+test('operator-approved recovery verifies only the approved address after code redemption',async t=>{
+ const name='OCS_UNVERIFIED_RECOVERY_EMAIL';
+ const previous=process.env[name];
+ t.after(()=>{if(previous===undefined)delete process.env[name];else process.env[name]=previous;});
+ const f=await fixture();
+ const other='other@example.com';
+ await registerAccount(config,other,password,f.command);
+ process.env[name]=email.toUpperCase();
+ assert.equal(await issueChallenge(config,other,'reset',undefined,f.command),null);
+ const code=await issueChallenge(config,email,'reset',undefined,f.command);
+ assert.match(code,/^[a-f0-9]{32}$/);
+ assert.equal(await consumeChallenge(config,email,'reset','0'.repeat(32),undefined,next,f.command),false);
+ assert.equal((await readAccount(config,f.session.token,f.command)).emailVerified,false);
+ delete process.env[name];
+ assert.equal(await consumeChallenge(config,email,'reset',code,undefined,next,f.command),false);
+ process.env[name]=email;
+ assert.equal(await consumeChallenge(config,email,'reset',code,undefined,next,f.command),true);
+ assert.equal(await consumeChallenge(config,email,'reset',code,undefined,next,f.command),false);
+ assert.equal(await readAccount(config,f.session.token,f.command),null);
+ assert.equal(await loginAccount(config,email,password,f.command),null);
+ assert.equal((await loginAccount(config,email,next,f.command)).profile.emailVerified,true);
+});
 test('password reset invalidates existing sessions and key, rejects replay',async()=>{const f=await fixture();await verify(f);const second=await loginAccount(config,email,password,f.command);f.h('test:plans:keys').set(f.session.profile.id,hash('example'));const code=await issueChallenge(config,email,'reset',undefined,f.command);assert.equal(await consumeChallenge(config,email,'reset',code,undefined,next,f.command),true);assert.equal(await consumeChallenge(config,email,'reset',code,undefined,next,f.command),false);assert.equal(await readAccount(config,f.session.token,f.command),null);assert.equal(await readAccount(config,second.token,f.command),null);assert.equal(f.h('test:plans:keys').has(f.session.profile.id),false);assert.equal(await loginAccount(config,email,password,f.command),null);assert.ok(await loginAccount(config,email,next,f.command));});
 test('expired token is rejected',async()=>{const f=await fixture();const code=await issueChallenge(config,email,'verify',f.session.profile.id,f.command);f.values.delete('test:accounts:challenge:verify:'+hash(email));assert.equal(await consumeChallenge(config,email,'verify',code,f.session.profile.id,'',f.command),false);assert.equal(CODE_SECONDS,900);});
 test('concurrent reset only consumes once',async()=>{const f=await fixture();await verify(f);const code=await issueChallenge(config,email,'reset',undefined,f.command);const result=await Promise.all([consumeChallenge(config,email,'reset',code,undefined,next,f.command),consumeChallenge(config,email,'reset',code,undefined,next,f.command)]);assert.equal(result.filter(Boolean).length,1);});
