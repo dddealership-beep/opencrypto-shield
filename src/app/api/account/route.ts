@@ -1,7 +1,7 @@
 import {NextRequest, NextResponse} from 'next/server';
-import {redisConfig} from '@/lib/admin-store.mjs';
+import {redisConfig,type RedisConfig} from '@/lib/admin-store.mjs';
 import {normalizeEmail, allowAuthAttempt, registerAccount, loginAccount, readAccount, logoutAccount, SESSION_SECONDS} from '@/lib/account-store.mjs';
-import {mailConfig,sendCode,issueChallenge,consumeChallenge} from '@/lib/account-recovery.mjs';
+import {mailConfig,sendCode,issueChallenge,consumeChallenge,RESEND_SECONDS} from '@/lib/account-recovery.mjs';
 import {accountEntitlements,rotateAccountKey,revokeAccountKey} from '@/lib/plans.mjs';
 const secure=process.env.NODE_ENV==='production';
 const cookie=secure?'__Host-ocs-session':'ocs-session';
@@ -9,6 +9,20 @@ function reply(body:unknown,status=200){return NextResponse.json(body,{status,he
 function sameOrigin(req:NextRequest){
   const expected=process.env.OCS_ACCOUNT_ORIGIN || (secure?'':req.nextUrl.origin);
   return !!expected && req.headers.get('origin')===expected;
+}
+async function deliverVerification(config:RedisConfig,email:string,accountId:string){
+  try{
+    const mail=mailConfig();
+    if(!mail)return 'unavailable';
+    const code=await issueChallenge(config,email,'verify',accountId);
+    if(!code)return 'cooldown';
+    await sendCode(mail,email,'verify',code);
+    return 'sent';
+  }catch(error){
+    const message=error instanceof Error?error.message:'';
+    console.error('Verification email delivery failed',/^Resend returned HTTP \d{3}$/.test(message)?message:'Mail or storage unavailable');
+    return 'unavailable';
+  }
 }
 export async function GET(req:NextRequest){
   try{
@@ -31,14 +45,21 @@ export async function POST(req:NextRequest){
   try{
     const config=redisConfig();if(!config)return reply({error:'Accounts not configured'},503);
     if(body.action==='send-verify'||body.action==='verify-email'||body.action==='send-reset'||body.action==='reset-password'){
-      const mail=mailConfig();if(!mail)return reply({error:'Email service not configured'},503);
       const verify=body.action==='send-verify'||body.action==='verify-email';
       const purpose=verify?'verify':'reset';
       const profile=verify?await readAccount(config,req.cookies.get(cookie)?.value):null;
       if(verify&&!profile)return reply({error:'Sign in required'},401);
       let email:string;try{email=profile?.email??normalizeEmail(body.email);}catch{return reply({error:'Invalid email'},400);}
       if(!await allowAuthAttempt(config,email,body.action))return reply({error:'Too many attempts. Try later.'},429);
-      if(body.action==='send-verify'||body.action==='send-reset'){
+      if(body.action==='send-verify'&&profile){
+        if(profile.emailVerified)return reply({error:'Email already verified'},409);
+        const delivery=await deliverVerification(config,email,profile.id);
+        if(delivery==='cooldown')return reply({error:'Please wait 60 seconds between verification emails.'},429);
+        if(delivery==='unavailable')return reply({error:'Verification email could not be sent. Try again shortly.'},503);
+        return reply({message:'Verification code sent. It expires in 15 minutes.',resendAfter:RESEND_SECONDS});
+      }
+      if(body.action==='send-reset'){
+        const mail=mailConfig();if(!mail)return reply({error:'Email service not configured'},503);
         const code=await issueChallenge(config,email,purpose,profile?.id);
         if(code){
           try{await sendCode(mail,email,purpose,code);}
@@ -46,6 +67,7 @@ export async function POST(req:NextRequest){
         }
         return reply({message:'If eligible, a code will be sent. Check your inbox or try again after 15 minutes.'});
       }
+      if(!verify&&!mailConfig())return reply({error:'Email service not configured'},503);
       if(!verify&&(typeof body.password!=='string'||body.password.length<10||Buffer.byteLength(body.password,'utf8')>256))return reply({error:'Use at least 10 characters and at most 256 bytes'},400);
       const ok=await consumeChallenge(config,email,purpose,body.code,profile?.id,typeof body.password==='string'?body.password:'');
       if(!ok)return reply({error:'Invalid or expired code'},400);
@@ -74,7 +96,10 @@ export async function POST(req:NextRequest){
     if(body.action==='register'){
       const created=await registerAccount(config,email,body.password);
       if(!created)return reply({error:'Account could not be created. If you already have an account, sign in or use Forgot password.'},409);
-      return reply({message:'Account created. Sign in to verify your email.'},201);
+      const delivery=await deliverVerification(config,email,created);
+      return reply(delivery==='sent'
+        ?{message:'Verification code sent. Sign in and enter it within 15 minutes.',resendAfter:RESEND_SECONDS}
+        :{message:'Account created. Sign in to request a verification code.'},201);
     }
     const result=await loginAccount(config,email,body.password);if(!result)return reply({error:'Invalid credentials'},401);
     await logoutAccount(config,req.cookies.get(cookie)?.value);

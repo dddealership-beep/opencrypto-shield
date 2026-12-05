@@ -22,6 +22,6 @@ Accounts are separate from administrator authentication and developer API keys. 
 ## Email verification and recovery
 
 1. Set up a Resend account and verify a sender domain. Set `OCS_RESEND_API_KEY`, `OCS_MAIL_FROM` (verified sender), and `OCS_MAIL_ENABLED=true` as server-only variables in Vercel.
-2. Sign in, request a verification code, and enter it on `/account`. The code is valid for 15 minutes, stored as a hash, and single-use. Delivery failures return a generic message; check provider logs.
+2. Register with a test address, then sign in and enter the six-digit verification code emailed at registration. On `/account`, unverified users can resend once every 60 seconds. Each new code replaces the previous one, expires after 15 minutes, is stored as a keyed digest, and can be used once. If delivery fails, the account can still sign in and request another code. Check Resend delivery logs for sender or recipient errors.
 3. Sign out and use Forgot password with a previously verified address. Request a code and enter it with a new unique password. Prior sessions and the existing account API key are invalidated.
 4. Test delivery, expired codes, repeated submissions, reset and old-session invalidation with a separate Redis namespace and test account. Do not enable public registration or payments before operational validation.

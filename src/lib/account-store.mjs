@@ -42,7 +42,7 @@ export async function registerAccount(config,email,password,command=redisCommand
   const passwordHash=await hashPassword(password);
   const user={id:randomBytes(16).toString('hex'),email,passwordHash,emailVerified:false,sessionVersion:0,createdAt:new Date().toISOString()};
   const created=await command(config,['EVAL',CREATE,1,usersKey(config),hash(email),JSON.stringify(user)]);
-  return created===1;
+  return created===1?user.id:null;
 }
 export async function loginAccount(config,email,password,command=redisCommand){
   email=normalizeEmail(email);
