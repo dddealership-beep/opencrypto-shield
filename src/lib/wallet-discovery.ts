@@ -6,7 +6,7 @@ import {
   formatUnits
 } from "viem";
 
-import { clients, type Network } from "./chains";
+import { walletDiscoveryClients, type Network } from "./chains";
 
 const approvalEvent = parseAbiItem(
   "event Approval(address indexed owner, address indexed spender, uint256 value)"
@@ -24,7 +24,7 @@ export async function discoverApprovals(
   network: Network
 ) {
   const wallet = getAddress(input);
-  const client = clients[network];
+  const client = walletDiscoveryClients[network];
 
   const latest = await client.getBlockNumber();
   const window = BigInt(2000);
@@ -39,6 +39,7 @@ export async function discoverApprovals(
   }>();
 
   const failedRanges: string[] = [];
+  let scannedRanges = 0;
 
   for (
     let from = start;
@@ -56,6 +57,7 @@ export async function discoverApprovals(
         toBlock: to,
         strict: true
       });
+      scannedRanges++;
 
       for (const log of logs) {
         const spender = log.args.spender;
@@ -73,6 +75,10 @@ export async function discoverApprovals(
     } catch {
       failedRanges.push(`${from}-${to}`);
     }
+  }
+
+  if (scannedRanges === 0) {
+    throw new Error("Approval log history is unavailable");
   }
 
   const approvals = [];
@@ -164,7 +170,8 @@ export async function discoverApprovals(
     truncated: pairs.size > selected.length,
     approvals,
     coverage: "LIMITED",
-    warning:
-      "Recent ERC-20 approvals only. Older permissions may be missing. This report does not establish wallet safety."
+    warning: failedRanges.length || failedChecks
+      ? "Some blocks or approvals could not be checked. Active permissions may be missing."
+      : "This report covers recent ERC-20 approvals only. Older permissions may be missing."
   };
 }

@@ -17,3 +17,16 @@ export const clients = {
 };
 
 export type Network = keyof typeof clients;
+
+// Wallet discovery needs log queries without a known token contract address.
+export const walletDiscoveryClients = {
+  ethereum: createPublicClient({
+    chain: mainnet,
+    transport: http("https://rpc.flashbots.net", { timeout: 5000, retryCount: 0 }),
+  }),
+  base: createPublicClient({
+    chain: base,
+    transport: http("https://base.gateway.tenderly.co", { timeout: 5000, retryCount: 0 }),
+  }),
+  arbitrum: clients.arbitrum,
+};

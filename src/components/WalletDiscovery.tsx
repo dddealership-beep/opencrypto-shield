@@ -218,8 +218,9 @@ export default function WalletDiscovery() {
 
             {report.approvals.length === 0 && (
               <div className="text-center py-10 text-slate-400">
-                No active approvals found within scanned coverage.
-                This does not mean the wallet is safe.
+                {report.failedRanges.length || report.failedChecks
+                  ? "The scan was incomplete. Retry to check for active approvals."
+                  : "No active approvals found in the blocks checked."}
               </div>
             )}
 
